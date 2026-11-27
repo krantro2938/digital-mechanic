@@ -1,0 +1,18 @@
+# secrets
+.env
+# runtime state
+/data/
+# customer materials (download from the hackathon Yandex Disk, see README)
+materials/*.zip
+materials/007_хакатон_ИИ/
+materials/mock/
+materials/pages/
+# build / deps
+web/node_modules/
+mocks/neurodvs/.venv/
+**/__pycache__/
+.pytest_cache/
+/server
+/bin/
+# embeddings work files
+index/embeddings.bin.partial.jsonl
