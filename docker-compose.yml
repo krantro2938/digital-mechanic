@@ -1,0 +1,21 @@
+services:
+  mock-ml:
+    build: ./mocks
+    command: uvicorn mock_ml.app:app --host 0.0.0.0 --port 8001
+    ports: ["8001:8001"]
+  mock-toir:
+    build: ./mocks
+    command: uvicorn mock_toir.app:app --host 0.0.0.0 --port 8002
+    ports: ["8002:8002"]
+  app:
+    build: .
+    env_file: .env
+    environment:
+      MOCK_ML_URL: http://mock-ml:8001
+      MOCK_TOIR_URL: http://mock-toir:8002
+      MANUALS_DIR: /app/manuals
+    volumes:
+      - ./materials/007_хакатон_ИИ:/app/manuals:ro   # PDFs for page images (optional)
+      - ./data:/app/data
+    ports: ["8000:8000"]
+    depends_on: [mock-ml, mock-toir]

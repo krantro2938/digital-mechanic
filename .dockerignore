@@ -1,0 +1,7 @@
+.env
+data
+materials
+web/node_modules
+mocks/neurodvs/.venv
+index/embeddings.bin.partial.jsonl
+bin
