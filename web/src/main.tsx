@@ -22,7 +22,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "./components/ui/sidebar";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./components/ui/tooltip";
+import { InfoTooltip, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./components/ui/tooltip";
 import { FleetPage } from "./routes/Fleet";
 import { LibraryPage, ManualPage, useCitedOnly } from "./routes/Library";
 import { SessionPage } from "./routes/Session";
@@ -38,34 +38,35 @@ function Health() {
   if (!q.data) return null;
   const ok = q.data.services.ml && q.data.services.toir && q.data.llm.length > 0;
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span className="flex h-8 items-center gap-2 overflow-hidden rounded-full px-2 text-[13px] text-muted-foreground">
+    <InfoTooltip
+      label="Состояние сервисов"
+      className="rounded-2xl px-3 py-2 text-[12.5px]"
+      trigger={
+        <button type="button" aria-label="Состояние сервисов" className="flex h-8 w-full items-center gap-2 overflow-hidden rounded-full px-2 text-[13px] text-muted-foreground hover:text-foreground">
           <span className="grid size-4 shrink-0 place-items-center" aria-hidden>
             <span className="size-2 rounded-full" style={{ background: ok ? "var(--ok)" : "var(--warn)" }} />
           </span>
           <span className="truncate group-data-[collapsible=icon]:hidden">{ok ? "Сервисы на связи" : "Нет связи с сервисом"}</span>
-        </span>
-      </TooltipTrigger>
-      <TooltipContent side="top" align="center" className="rounded-2xl px-3 py-2 text-[12.5px]">
-        <ul className="space-y-1">
-          {(
-            [
-              ["Диагностика", q.data.services.ml, q.data.endpoints?.ml],
-              ["ТОиР", q.data.services.toir, q.data.endpoints?.toir],
-              ["Модель", q.data.llm.length > 0, undefined],
-            ] as [string, boolean, string | undefined][]
-          ).map(([name, up, url]) => (
-            <li key={name} className="flex items-center gap-2">
-              <span className="size-1.5 rounded-full" style={{ background: up ? "var(--ok)" : "var(--danger)" }} aria-hidden />
-              {name}
-              {url && <span className="ml-2 opacity-60">{url.replace(/^https?:\/\//, "")}</span>}
-              <span className="sr-only">{up ? "на связи" : "нет связи"}</span>
-            </li>
-          ))}
-        </ul>
-      </TooltipContent>
-    </Tooltip>
+        </button>
+      }
+    >
+      <ul className="space-y-1">
+        {(
+          [
+            ["Диагностика", q.data.services.ml, q.data.endpoints?.ml],
+            ["ТОиР", q.data.services.toir, q.data.endpoints?.toir],
+            ["Модель", q.data.llm.length > 0, undefined],
+          ] as [string, boolean, string | undefined][]
+        ).map(([name, up, url]) => (
+          <li key={name} className="flex items-center gap-2">
+            <span className="size-1.5 rounded-full" style={{ background: up ? "var(--ok)" : "var(--danger)" }} aria-hidden />
+            {name}
+            {url && <span className="ml-2 opacity-60">{url.replace(/^https?:\/\//, "")}</span>}
+            <span className="sr-only">{up ? "на связи" : "нет связи"}</span>
+          </li>
+        ))}
+      </ul>
+    </InfoTooltip>
   );
 }
 

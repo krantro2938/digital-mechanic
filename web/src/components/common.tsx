@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronRight, Info, TrendingDown, TrendingUp } from "lucide-react";
 import type { Level } from "@/api";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { InfoTooltip, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 export const levelVar: Record<Level, string> = {
@@ -41,16 +41,17 @@ export function Status({ level, children, className }: { level: Level; children:
 /** Secondary explanation moved out of the layout into a tooltip. */
 export function Hint({ children, label = "Пояснение" }: { children: ReactNode; label?: string }) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button type="button" className="inline-grid size-6 place-items-center rounded-full align-middle text-muted-foreground hover:text-foreground" aria-label={label}>
-          <Info size={15} />
+    <InfoTooltip
+      label={label}
+      className="max-w-72 text-[13px] leading-5"
+      trigger={
+        <button type="button" className="inline-grid size-6 shrink-0 place-items-center rounded-full align-middle text-muted-foreground hover:text-foreground pointer-coarse:size-8" aria-label={label}>
+          <Info size={15} aria-hidden />
         </button>
-      </TooltipTrigger>
-      <TooltipContent side="top" className="max-w-72 text-[13px] leading-5">
-        {children}
-      </TooltipContent>
-    </Tooltip>
+      }
+    >
+      {children}
+    </InfoTooltip>
   );
 }
 
