@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, BookOpen, ChevronDown, ClipboardPlus, History, RotateCcw, Stethoscope } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, ChevronDown, ClipboardPlus, History, SquarePen, Stethoscope } from "lucide-react";
 import { api, fmt, type VehicleDetail } from "@/api";
 import { AnswerView, CheckList, GroundingNote, hasContent, parseAnswer, Prose } from "@/components/Answer";
 import { Alert, Busy, Disclosure, Hint, levelVar, Logo, Meta, sessionStatusText, StatusDot, Trend } from "@/components/common";
@@ -11,6 +11,7 @@ import { ToolTrace } from "@/components/Extras";
 import { TicketDraft } from "@/components/Ticket";
 import { Conclusion } from "@/components/Verdict";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSession, type Reply } from "@/session";
 
 const RED_FLAG = /аварийн\S*\s+давлен|ламп\S*[^.?]{0,30}(давлен|масл|температур)|сигнализатор|перегрев|стук|дым|теч[ьи]|тормоз|руле/i;
@@ -289,15 +290,15 @@ export function SessionPage() {
       <div className="flex flex-wrap items-center gap-2">
         <SessionPicker detail={detailQ.data} sessions={vehicle.sessions} current={sessionId} onPick={pick} />
         {ss.order.length > 0 && (
-          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={ss.reset} disabled={!!ss.busy} aria-label="Начать заново" title="Начать заново">
-            <RotateCcw /> <span className="hidden sm:inline">Начать заново</span>
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" className="size-9 rounded-full text-muted-foreground" onClick={ss.reset} disabled={!!ss.busy} aria-label="Начать заново">
+                <SquarePen />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Начать заново</TooltipContent>
+          </Tooltip>
         )}
-        <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
-          <Link to="/vehicles/$id" params={{ id: vehicle.vehicle_id }} aria-label="История машины" title="История машины">
-            <History /> <span className="hidden sm:inline">История</span>
-          </Link>
-        </Button>
       </div>
     </div>
   );

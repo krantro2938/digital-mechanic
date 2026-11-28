@@ -34,9 +34,9 @@ export function Conclusion({ v, checkedAt, superseded }: { v: Verdict; checkedAt
             {statusLabel(v.status, v.assessment.urgency)[1] && <span className="text-muted-foreground">{statusLabel(v.status, v.assessment.urgency)[1]}</span>}
           </Meta>
         </Status>
-        <h2 className="flex items-start gap-1.5 text-[24px] leading-8 font-semibold tracking-[-0.01em]">
+        <h2 className="text-[24px] leading-8 font-semibold tracking-[-0.01em]">
           {headline(v)}
-          <span className="mt-1">
+          <span className="ml-1.5 inline-flex align-middle">
             <Hint label="Откуда заключение">Заключение построено только по данным ML-сервиса акустической диагностики и политике приоритетов парка. Рекомендации агента — ниже, отдельно.</Hint>
           </span>
         </h2>

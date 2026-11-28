@@ -201,7 +201,7 @@ export function Prose({ lines, sources }: { lines: string[]; sources: Source[] }
 }
 
 /** Numbered sequence of checks; every procedure keeps its manual + page link. */
-export function CheckList({ lines, sources }: { lines: string[]; sources: Source[] }) {
+export function CheckList({ lines, sources, needSources = true }: { lines: string[]; sources: Source[]; needSources?: boolean }) {
   const map = new Map(sources.map((s) => [s.alias, s]));
   const items = toItems(lines).map((it) => (typeof it === "string" ? it : it.text));
   return (
@@ -211,7 +211,7 @@ export function CheckList({ lines, sources }: { lines: string[]; sources: Source
           <span className="text-muted-foreground">{i + 1}.</span>
           <span>
             {inline(t, map, `c${i}`)}
-            {!(t.match(/S\d+/g) ?? []).some((a) => map.has(a)) && <span className="ml-1.5 text-[12.5px] text-muted-foreground">источник не указан</span>}
+            {needSources && !(t.match(/S\d+/g) ?? []).some((a) => map.has(a)) && <span className="ml-1.5 text-[12.5px] text-muted-foreground">источник не указан</span>}
           </span>
         </li>
       ))}
@@ -242,7 +242,12 @@ export function AnswerView({ text, sources, grounding }: { text: string; sources
       {parsed.sections.map((s, i) => (
         <section key={i} className="space-y-1.5">
           <h4 className="text-muted-foreground">{s.heading}</h4>
-          {s.key === "checks" ? <CheckList lines={s.lines} sources={sources} /> : <Prose lines={s.lines} sources={sources} />}
+          {s.key === "checks" ? (
+            // Re-recording instructions are about the microphone, not manual procedures.
+            <CheckList lines={s.lines} sources={sources} needSources={!/повтор\S*\s+запис/i.test(s.heading)} />
+          ) : (
+            <Prose lines={s.lines} sources={sources} />
+          )}
         </section>
       ))}
       <GroundingNote grounding={grounding} />
