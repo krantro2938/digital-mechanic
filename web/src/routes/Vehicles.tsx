@@ -1,3 +1,4 @@
+import { focusDesktopSearch } from "@/hooks/use-mobile";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
@@ -28,7 +29,7 @@ export function VehiclesPage() {
       <label className="relative mb-6 block max-w-sm">
         <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <input
-          autoFocus
+          ref={focusDesktopSearch}
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Госномер, гаражный №, модель"

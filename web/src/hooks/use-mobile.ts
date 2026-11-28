@@ -17,3 +17,10 @@ export function useIsMobile() {
 
   return !!isMobile
 }
+
+
+export function focusDesktopSearch(input: HTMLInputElement | null) {
+  if (input && window.matchMedia(`(min-width: ${MOBILE_BREAKPOINT}px) and (pointer: fine)`).matches) {
+    input.focus({ preventScroll: true })
+  }
+}

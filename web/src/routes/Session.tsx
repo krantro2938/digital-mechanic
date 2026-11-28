@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, ChevronDown, ClipboardPlus, History, Search, SquarePen, Stethoscope } from "lucide-react";
@@ -8,6 +8,7 @@ import { api, fmt, type VehicleDetail } from "@/api";
 import { AnswerView, CheckList, GroundingNote, hasContent, parseAnswer, Prose } from "@/components/Answer";
 import { Alert, Busy, Disclosure, Hint, levelVar, Logo, Meta, sessionStatusText, StatusDot, Trend } from "@/components/common";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { focusDesktopSearch } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { ToolTrace } from "@/components/Extras";
 import { TicketDraft } from "@/components/Ticket";
@@ -85,7 +86,7 @@ function AnomalyAnalysis({ reply }: { reply: Reply }) {
   );
 }
 
-function Composer({ engine, onSend, busy, autoFocus }: { engine: string; onSend: (t: string) => void; busy: boolean; autoFocus?: boolean }) {
+function Composer({ engine, onSend, busy }: { engine: string; onSend: (t: string) => void; busy: boolean }) {
   const [text, setText] = useState("");
   const submit = () => {
     if (!text.trim() || busy) return;
@@ -102,7 +103,6 @@ function Composer({ engine, onSend, busy, autoFocus }: { engine: string; onSend:
     >
       <textarea
         value={text}
-        autoFocus={autoFocus}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey) {
@@ -120,6 +120,67 @@ function Composer({ engine, onSend, busy, autoFocus }: { engine: string; onSend:
         <ArrowUp className="size-[18px]" strokeWidth={2.5} />
       </Button>
     </form>
+  );
+}
+
+function ChatDock({ welcome, children }: { welcome?: boolean; children: ReactNode }) {
+  const dock = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = dock.current;
+    const viewport = window.visualViewport;
+    if (!element || !viewport) return;
+
+    // The keyboard can shrink and pan the visual viewport while sticky positioning
+    // still uses the full layout viewport.
+    const update = () => {
+      const inset = viewport.scale === 1
+        ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
+        : 0;
+      element.style.setProperty("--chat-keyboard-inset", `${inset}px`);
+    };
+
+    update();
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    return () => {
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={dock}
+      className={cn(
+        "chat-dock sticky z-10 -mx-3 pt-3 sm:-mx-6 md:mx-0 md:pt-6",
+        welcome && "md:static md:pt-0 md:pb-0",
+      )}
+    >
+      <div className={cn("dock-blur pointer-events-none absolute inset-0 -z-10 xl:-inset-x-[20%]", welcome && "md:hidden")} aria-hidden />
+      {children}
+    </div>
+  );
+}
+
+function SuggestionRail({ questions, onPick }: { questions: string[]; onPick: (question: string) => void }) {
+  if (questions.length === 0) return null;
+
+  return (
+    <div className="flex gap-2 overflow-x-auto px-3 py-1 [scrollbar-width:none] sm:px-6 md:px-0">
+      {questions.map((question) => (
+        <button
+          key={question}
+          type="button"
+          className="glass-strong shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          onClick={() => onPick(question)}
+        >
+          {question}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -197,14 +258,14 @@ function RecentChecks({ detail, current, onPick }: { detail?: VehicleDetail; cur
       <p className="flex items-center justify-center gap-1.5 text-[13.5px] font-semibold text-foreground/90">
         <History size={15} aria-hidden /> Другие проверки этой машины
       </p>
-      <div className="flex flex-wrap justify-center gap-3">
+      <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mx-0 md:flex-wrap md:justify-center md:gap-3 md:px-0">
         {list.map((s) => {
           const upto = detail.assessment.history.slice(0, detail.assessment.history.findIndex((p) => p.session_id === s.session_id) + 1);
           return (
             <button
               key={s.session_id}
               onClick={() => onPick(s.session_id)}
-              className="glass flex w-full flex-col items-stretch justify-start rounded-2xl p-4 text-left transition-colors hover:border-foreground/25 sm:w-[228px] hover:bg-white/10 light:hover:bg-white/80"
+              className="glass flex w-[210px] shrink-0 flex-col items-stretch justify-start rounded-2xl p-3 text-left transition-colors hover:border-foreground/25 md:w-[228px] md:p-4 hover:bg-white/10 light:hover:bg-white/80"
             >
               <span className="flex items-center gap-2">
                 <StatusDot level={s.level} label={sessionStatusText(s.status, s.anomaly_title)} className="-ml-1" />
@@ -251,7 +312,7 @@ function StartPage({ vehicles }: { vehicles?: VehicleSummary[] }) {
         >
           <Search size={18} className="shrink-0 text-muted-foreground" aria-hidden />
           <input
-            autoFocus
+            ref={focusDesktopSearch}
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Госномер, модель или двигатель"
@@ -366,26 +427,28 @@ export function SessionPage() {
   // Welcome state: nothing asked yet.
   if (ss.order.length === 0) {
     return (
-      <div className="mx-auto flex min-h-[calc(100dvh-6rem)] max-w-[760px] flex-col md:min-h-[calc(100dvh-3.5rem)]">
+      <div className="chat-page mx-auto flex max-w-[760px] flex-col gap-4 md:gap-0">
         {top}
-        <div className="flex flex-1 flex-col justify-center gap-4 py-5 sm:gap-6 sm:py-10">
-          <div className="text-center">
-            <h1 className="text-[32px] leading-10 font-bold tracking-[-0.02em] sm:text-[38px] sm:leading-[46px]">Диагностика</h1>
-          </div>
-          <Composer engine={engine} busy={!!ss.busy} onSend={ss.ask} />
-          <div className="flex flex-wrap justify-center gap-2">
-            <Button onClick={ss.diagnose} disabled={!!ss.busy}>
-              <Stethoscope /> Получить результат диагностики
-            </Button>
-            {SUGGESTIONS.none.map((q) => (
-              <Button key={q} variant="outline" className="glass h-auto min-h-9 max-w-full shrink border-border py-1.5 font-normal whitespace-normal" onClick={() => ss.ask(q)} disabled={!!ss.busy}>
-                {q}
-              </Button>
-            ))}
-          </div>
-          <div className="pt-3 sm:pt-10">
+        <div className="flex flex-1 flex-col gap-4 md:justify-center md:gap-6 md:py-10">
+          <h1 className="py-4 text-center text-[32px] leading-10 font-bold tracking-[-0.02em] md:py-0 md:text-[38px] md:leading-[46px]">Диагностика</h1>
+          <div className="mt-auto md:order-last md:mt-0 md:pt-6">
             <RecentChecks detail={detailQ.data} current={sessionId} onPick={pick} />
           </div>
+          <ChatDock welcome>
+            <div className="flex flex-col gap-1 md:gap-3">
+              <div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-center md:gap-2">
+                <div className="px-3 sm:px-6 md:px-0">
+                  <Button className="w-full md:w-auto" onClick={ss.diagnose} disabled={!!ss.busy}>
+                    <Stethoscope /> Получить результат диагностики
+                  </Button>
+                </div>
+                <SuggestionRail questions={SUGGESTIONS.none} onPick={ss.ask} />
+              </div>
+              <div className="px-3 sm:px-6 md:order-first md:px-0">
+                <Composer engine={engine} busy={!!ss.busy} onSend={ss.ask} />
+              </div>
+            </div>
+          </ChatDock>
         </div>
       </div>
     );
@@ -511,11 +574,10 @@ export function SessionPage() {
   });
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-3.75rem)] max-w-[760px] flex-col md:min-h-[calc(100dvh-2rem)]">
+    <div className="chat-page mx-auto flex max-w-[760px] flex-col">
       {top}
       <div className="flex-1 space-y-6 py-4 sm:space-y-10 sm:py-8">{turns}</div>
-      <div className="sticky bottom-0 z-10 -mx-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:mx-0 sm:pt-6">
-        <div className="dock-blur pointer-events-none absolute inset-x-0 bottom-0 top-0 -z-10 xl:-inset-x-[20%]" aria-hidden />
+      <ChatDock>
         {!atBottom && (
           <div className="pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2">
             <Button size="icon" variant="outline" className="glass-strong pointer-events-auto size-9" onClick={() => scrollToBottom()} aria-label="Вниз к последнему ответу">
@@ -524,18 +586,15 @@ export function SessionPage() {
           </div>
         )}
         {!ss.busy && (
-          <div className="mb-1 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:px-0">
-            {SUGGESTIONS[status ?? "none"].filter((q) => !ss.qa.some((x) => x.q === q)).map((q) => (
-              <button key={q} type="button" className="glass-strong shrink-0 rounded-full px-3.5 py-1.5 text-[13px] text-muted-foreground hover:text-foreground" onClick={() => ss.ask(q)}>
-                {q}
-              </button>
-            ))}
-          </div>
+          <SuggestionRail
+            questions={SUGGESTIONS[status ?? "none"].filter((q) => !ss.qa.some((x) => x.q === q))}
+            onPick={ss.ask}
+          />
         )}
-        <div className="px-3 sm:px-0">
+        <div className="px-3 sm:px-6 md:px-0">
           <Composer engine={engine} busy={!!ss.busy} onSend={ss.ask} />
         </div>
-      </div>
+      </ChatDock>
     </div>
   );
 }

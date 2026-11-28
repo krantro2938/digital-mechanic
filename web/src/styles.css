@@ -200,6 +200,23 @@
     backdrop-filter: blur(28px) saturate(1.2);
     -webkit-backdrop-filter: blur(28px) saturate(1.2);
   }
+  .chat-page {
+    min-height: calc(100dvh - 3.75rem);
+  }
+  .chat-dock {
+    bottom: var(--chat-keyboard-inset, 0px);
+    padding-bottom: max(0.75rem, calc(env(safe-area-inset-bottom) - var(--chat-keyboard-inset, 0px)));
+  }
+  @media (width >= 40rem) and (width < 48rem) {
+    .chat-page {
+      min-height: calc(100dvh - 4.5rem);
+    }
+  }
+  @media (width >= 48rem) {
+    .chat-page {
+      min-height: calc(100dvh - 2rem);
+    }
+  }
   /* Progressive blur behind the pinned composer so scrolled text does not show through. */
   .dock-blur {
     background: var(--dock);
