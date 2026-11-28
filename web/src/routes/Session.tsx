@@ -452,8 +452,8 @@ export function SessionPage() {
     return (
       <div className="chat-page mx-auto flex max-w-[760px] flex-col gap-4 md:gap-0">
         {top}
-        <div className="flex flex-1 flex-col gap-2 md:gap-6 md:pt-14 md:pb-10">
-          <div className="flex flex-col items-center gap-3 pt-4 md:pt-0">
+        <div className="flex flex-1 flex-col gap-2 md:justify-center md:gap-6 md:py-10">
+          <div className="flex flex-col items-center gap-3 pt-4 md:-translate-y-12 md:pt-0">
             <h1 className="text-center text-[32px] leading-10 font-bold tracking-[-0.02em] md:text-[38px] md:leading-[46px]">Диагностика</h1>
             <Button className="px-5" onClick={ss.diagnose} disabled={!!ss.busy}>
               <Stethoscope /> Получить результат диагностики

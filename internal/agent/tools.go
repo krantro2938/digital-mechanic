@@ -117,6 +117,9 @@ func (a *Agent) toolDiagnose(ctx context.Context, conv *Conversation, v fleet.Ve
 		}
 		return "Ошибка: " + msg, msg, false
 	}
+	if conv.SessionID != sessionID {
+		conv.timingInspection = timingUnknown
+	}
 	conv.SessionID = sessionID
 	view := a.buildView(v, d)
 	conv.Diagnosis = &view
@@ -321,6 +324,9 @@ func (a *Agent) toolPrepareTicket(conv *Conversation, v fleet.Vehicle, conclusio
 			why = "проверка не удалась, вывод о двигателе не сделан — нужна повторная запись"
 		}
 		return "Заявку создавать нельзя: " + why + ". Объясни это механику.", "заявка не нужна", false
+	}
+	if msg := conv.timingRepairBlock(*d.AnomalyType, conclusion, ops); msg != "" {
+		return msg, "регулировка не подтверждена", false
 	}
 	// Citation markers belong in chat, not in the ТОиР payload: strip them, but keep them as references.
 	clean := func(x string) string {

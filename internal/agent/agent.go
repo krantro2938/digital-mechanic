@@ -63,18 +63,19 @@ type Draft struct {
 }
 
 type Conversation struct {
-	mu        sync.Mutex
-	ID        string
-	VehicleID string
-	SessionID string
-	Diagnosis *DiagnosisView
-	Messages  []llm.Message
-	Sources   map[string]Source
-	nextAlias int
-	Drafts    map[string]*Draft
-	nextDraft int
-	lastUser  string // the mechanic's latest question, used as an extra retrieval query
-	touched   time.Time
+	mu               sync.Mutex
+	ID               string
+	VehicleID        string
+	SessionID        string
+	Diagnosis        *DiagnosisView
+	Messages         []llm.Message
+	Sources          map[string]Source
+	nextAlias        int
+	Drafts           map[string]*Draft
+	nextDraft        int
+	timingInspection timingInspection
+	lastUser         string // the mechanic's latest question, used as an extra retrieval query
+	touched          time.Time
 }
 
 type Agent struct {
@@ -158,6 +159,10 @@ func (a *Agent) Handle(ctx context.Context, conv *Conversation, in Input, emit E
 			emit(Event{Type: "error", Data: map[string]string{"text": "У этого ТС нет такой проверки."}})
 			return
 		}
+		if conv.SessionID != sid {
+			conv.Diagnosis = nil
+			conv.timingInspection = timingUnknown
+		}
 		conv.SessionID = sid
 		userText = fmt.Sprintf("Получи результат диагностики (проверка %s) и объясни его.", sid)
 		force = "run_diagnosis"
@@ -171,12 +176,22 @@ func (a *Agent) Handle(ctx context.Context, conv *Conversation, in Input, emit E
 			emit(Event{Type: "error", Data: map[string]string{"text": "Заявка уже отправляется. Дождитесь номера из ТОиР."}})
 			return
 		}
+		if d.Request.SessionID != conv.SessionID {
+			emit(Event{Type: "error", Data: map[string]string{"text": "Откройте проверку, к которой относится черновик."}})
+			return
+		}
+		edited := *d
 		if in.Edits != nil {
-			if msg := applyEdits(d, *in.Edits); msg != "" {
+			if msg := applyEdits(&edited, *in.Edits); msg != "" {
 				emit(Event{Type: "error", Data: map[string]string{"text": msg}})
 				return
 			}
 		}
+		if msg := conv.timingRepairBlock(edited.Request.AnomalyType, edited.Request.Conclusion, edited.Request.Operations); msg != "" {
+			emit(Event{Type: "error", Data: map[string]string{"text": msg}})
+			return
+		}
+		*d = edited
 		d.Confirmed = true
 		userText = fmt.Sprintf("Подтверждаю: отправь заявку %s в ТОиР.", d.ID)
 		force = "submit_ticket"
@@ -192,6 +207,7 @@ func (a *Agent) Handle(ctx context.Context, conv *Conversation, in Input, emit E
 	emit(Event{Type: "user", Data: map[string]string{"text": userText}})
 	if in.Action == "" {
 		conv.lastUser = userText
+		conv.recordTimingInspection(userText)
 	}
 
 	turn := []llm.Message{{Role: "user", Content: userText}}
