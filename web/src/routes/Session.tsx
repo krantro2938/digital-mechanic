@@ -430,18 +430,18 @@ export function SessionPage() {
       <div className="chat-page mx-auto flex max-w-[760px] flex-col gap-4 md:gap-0">
         {top}
         <div className="flex flex-1 flex-col gap-4 md:justify-center md:gap-6 md:py-10">
-          <h1 className="py-4 text-center text-[32px] leading-10 font-bold tracking-[-0.02em] md:py-0 md:text-[38px] md:leading-[46px]">Диагностика</h1>
+          <div className="flex flex-col items-center gap-3 pt-4 md:pt-0">
+            <h1 className="text-center text-[32px] leading-10 font-bold tracking-[-0.02em] md:text-[38px] md:leading-[46px]">Диагностика</h1>
+            <Button className="px-5" onClick={ss.diagnose} disabled={!!ss.busy}>
+              <Stethoscope /> Получить результат диагностики
+            </Button>
+          </div>
           <div className="mt-auto md:order-last md:mt-0 md:pt-6">
             <RecentChecks detail={detailQ.data} current={sessionId} onPick={pick} />
           </div>
           <ChatDock welcome>
             <div className="flex flex-col gap-1 md:gap-3">
-              <div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-center md:gap-2">
-                <div className="px-3 sm:px-6 md:px-0">
-                  <Button className="w-full md:w-auto" onClick={ss.diagnose} disabled={!!ss.busy}>
-                    <Stethoscope /> Получить результат диагностики
-                  </Button>
-                </div>
+              <div className="md:self-center">
                 <SuggestionRail questions={SUGGESTIONS.none} onPick={ss.ask} />
               </div>
               <div className="px-3 sm:px-6 md:order-first md:px-0">

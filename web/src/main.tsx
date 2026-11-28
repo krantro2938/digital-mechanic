@@ -214,7 +214,7 @@ function Shell() {
       <Backdrop />
       <AppSidebar />
       <SidebarInset>
-        <div className="sticky top-0 z-20 flex h-12 items-center gap-2 border-b bg-sidebar px-3 backdrop-blur-2xl md:hidden">
+        <div className="sticky top-0 z-20 flex h-12 items-center justify-between border-b bg-sidebar px-3 backdrop-blur-2xl md:hidden">
           <SidebarTrigger aria-label="Меню" />
           <Logo size={22} />
         </div>
