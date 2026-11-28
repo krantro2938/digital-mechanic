@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, ChevronDown, ClipboardPlus, History, Search, SquarePen, Stethoscope } from "lucide-react";
@@ -88,6 +88,23 @@ function AnomalyAnalysis({ reply }: { reply: Reply }) {
 
 function Composer({ engine, onSend, busy }: { engine: string; onSend: (t: string) => void; busy: boolean }) {
   const [text, setText] = useState("");
+  const mirror = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const inputSpacing = "px-2.5 py-1.5 text-base leading-6";
+
+  useLayoutEffect(() => {
+    const sizing = mirror.current;
+    const input = field.current;
+    if (!sizing || !input) return;
+    const resize = () => {
+      input.style.height = `${sizing.offsetHeight}px`;
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(sizing);
+    return () => observer.disconnect();
+  }, []);
+
   const submit = () => {
     if (!text.trim() || busy) return;
     onSend(text);
@@ -101,21 +118,27 @@ function Composer({ engine, onSend, busy }: { engine: string; onSend: (t: string
         submit();
       }}
     >
-      <textarea
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            submit();
-          }
-        }}
-        rows={1}
-        placeholder={`Спросите о двигателе ${engine}…`}
-        className="auto max-h-40 min-h-9 min-w-0 flex-1 resize-none bg-transparent px-2.5 py-2 text-base outline-none placeholder:text-muted-foreground"
-        aria-label="Вопрос агенту"
-        enterKeyHint="send"
-      />
+      <div className="relative min-w-0 flex-1">
+        <div ref={mirror} aria-hidden className={cn(inputSpacing, "invisible absolute inset-x-0 top-0 max-h-40 overflow-hidden whitespace-pre-wrap [overflow-wrap:break-word]")}>
+          {text + "\u200B"}
+        </div>
+        <textarea
+          ref={field}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              submit();
+            }
+          }}
+          rows={1}
+          placeholder={`Спросите о двигателе ${engine}…`}
+          className={cn(inputSpacing, "block h-9 w-full resize-none bg-transparent outline-none transition-[height] duration-150 ease-out placeholder:text-muted-foreground")}
+          aria-label="Вопрос агенту"
+          enterKeyHint="send"
+        />
+      </div>
       <Button type="submit" size="icon" className="size-9 shrink-0" disabled={busy || !text.trim()} aria-label="Отправить">
         <ArrowUp className="size-[18px]" strokeWidth={2.5} />
       </Button>
@@ -429,7 +452,7 @@ export function SessionPage() {
     return (
       <div className="chat-page mx-auto flex max-w-[760px] flex-col gap-4 md:gap-0">
         {top}
-        <div className="flex flex-1 flex-col gap-2 md:justify-center md:gap-6 md:py-10">
+        <div className="flex flex-1 flex-col gap-2 md:gap-6 md:pt-14 md:pb-10">
           <div className="flex flex-col items-center gap-3 pt-4 md:pt-0">
             <h1 className="text-center text-[32px] leading-10 font-bold tracking-[-0.02em] md:text-[38px] md:leading-[46px]">Диагностика</h1>
             <Button className="px-5" onClick={ss.diagnose} disabled={!!ss.busy}>
