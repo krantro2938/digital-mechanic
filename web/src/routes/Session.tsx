@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, BookOpen, ChevronDown, ClipboardPlus, History, SquarePen, Stethoscope } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, ChevronDown, ClipboardPlus, History, Search, SquarePen, Stethoscope } from "lucide-react";
+import { latin } from "@/routes/Vehicles";
+import type { VehicleSummary } from "@/api";
 import { api, fmt, type VehicleDetail } from "@/api";
 import { AnswerView, CheckList, GroundingNote, hasContent, parseAnswer, Prose } from "@/components/Answer";
 import { Alert, Busy, Disclosure, Hint, levelVar, Logo, Meta, sessionStatusText, StatusDot, Trend } from "@/components/common";
@@ -227,6 +229,70 @@ function RecentChecks({ detail, current, onPick }: { detail?: VehicleDetail; cur
   );
 }
 
+const statusOrder: Record<string, number> = { quarantine: 0, attention: 1, ready: 2 };
+
+/** Diagnostics with nothing selected: pick a vehicle right here instead of leaving the page. */
+function StartPage({ vehicles }: { vehicles?: VehicleSummary[] }) {
+  const navigate = useNavigate();
+  const [text, setText] = useState("");
+  const n = latin(text);
+  const all = vehicles ?? [];
+  const found = text
+    ? all.filter((v) => latin(v.vehicle_id).includes(n) || latin(v.garage_no).includes(n) || v.model.toUpperCase().includes(text.toUpperCase()) || v.engine.toUpperCase().includes(text.toUpperCase()))
+    : all.filter((v) => v.fleet_status !== "ready").sort((a, b) => statusOrder[a.fleet_status] - statusOrder[b.fleet_status] || (b.latest.score ?? 0) - (a.latest.score ?? 0));
+  const shown = found.slice(0, 6);
+  const open = (v: VehicleSummary) => navigate({ to: "/", search: { v: v.vehicle_id, s: v.latest.session_id } });
+  return (
+    <div className="mx-auto flex min-h-[calc(100dvh-6rem)] max-w-[760px] flex-col md:min-h-[calc(100dvh-3.5rem)]">
+      <div className="flex flex-1 flex-col justify-center gap-6 py-10">
+        <div className="text-center">
+          <h1 className="text-[32px] leading-10 font-bold tracking-[-0.02em] sm:text-[38px] sm:leading-[46px]">Какую машину проверяем?</h1>
+          <p className="mt-2 text-[17px] text-muted-foreground">Агент получит результат акустической проверки и разберёт его по руководству на двигатель.</p>
+        </div>
+        <form
+          className="composer flex items-center gap-3 rounded-full px-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (found.length === 1 || (text && found.length > 0)) open(found[0]);
+          }}
+        >
+          <Search size={18} className="shrink-0 text-muted-foreground" aria-hidden />
+          <input
+            autoFocus
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Госномер, модель или двигатель"
+            className="h-14 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted-foreground"
+            aria-label="Найти машину"
+          />
+        </form>
+        <div className="space-y-3">
+          <p className="text-center text-[13.5px] font-semibold text-foreground/90">{text ? (found.length ? `Найдено: ${found.length}` : "Ничего не найдено") : "Требуют внимания"}</p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {shown.map((v) => (
+              <button key={v.vehicle_id} onClick={() => open(v)} className="glass flex flex-col rounded-2xl p-4 text-left transition-colors hover:border-foreground/25 hover:bg-white/10 light:hover:bg-white/80">
+                <span className="flex items-center gap-2">
+                  <StatusDot level={v.level} label={sessionStatusText(v.latest.status, v.latest.fault_title)} className="-ml-1" />
+                  <span className="font-semibold">{v.vehicle_id}</span>
+                  <span className="ml-auto pl-2 text-[12.5px] text-muted-foreground">{v.latest.session_id}</span>
+                </span>
+                <Meta className="mt-1 text-[13px] text-muted-foreground">
+                  <span>{v.model}</span>
+                  <span>{v.engine}</span>
+                </Meta>
+                <span className="mt-3 flex items-baseline justify-between gap-2">
+                  <span className="truncate text-[13.5px]">{v.latest.fault_title ?? sessionStatusText(v.latest.status, null)}</span>
+                  <span className="text-[22px] leading-7 font-bold tracking-tight">{fmt.score(v.latest.score)}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function scrollToBottom() {
   window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
 }
@@ -247,7 +313,7 @@ export function SessionPage() {
   }, [vehicle, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!search.v || (vehiclesQ.data && !vehicle)) navigate({ to: "/vehicles", replace: true });
+    if (search.v && vehiclesQ.data && !vehicle) navigate({ to: "/", replace: true });
   }, [search.v, vehiclesQ.data, vehicle, navigate]);
 
   useEffect(() => {
@@ -267,6 +333,7 @@ export function SessionPage() {
     if (ss.order.length) scrollToBottom();
   }, [ss.order.length, ss.verdict, ss.analysis, lastQA?.a, lastQA?.error, ss.draft?.draft_id, ss.draft?.phase]);
 
+  if (!search.v) return <StartPage vehicles={vehiclesQ.data} />;
   if (!vehicle || !sessionId || ss.vehicleId !== vehicle.vehicle_id || ss.sessionId !== sessionId) return null;
 
   const v = ss.verdict && ss.verdict.session_id === sessionId ? ss.verdict : null;

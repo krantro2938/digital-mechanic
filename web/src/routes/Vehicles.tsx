@@ -8,7 +8,7 @@ import { TrendChart } from "@/components/Verdict";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-const latin = (s: string) =>
+export const latin = (s: string) =>
   s
     .toUpperCase()
     .replace(/\s/g, "")

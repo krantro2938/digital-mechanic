@@ -148,7 +148,7 @@ function AppSidebar() {
                       <Stethoscope /> <span>Диагностика</span>
                     </Link>
                   ) : (
-                    <Link to="/vehicles" onClick={close}>
+                    <Link to="/" onClick={close}>
                       <Stethoscope /> <span>Диагностика</span>
                     </Link>
                   )}
