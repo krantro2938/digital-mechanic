@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, BookOpen, ChevronDown, ClipboardPlus, History, Search, SquarePen, Stethoscope } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ClipboardPlus, History, Search, SquarePen, Stethoscope } from "lucide-react";
 import { latin } from "@/routes/Vehicles";
 import type { VehicleSummary } from "@/api";
 import { api, fmt, type VehicleDetail } from "@/api";
@@ -36,11 +36,11 @@ function UserBubble({ children }: { children: ReactNode }) {
 
 function Assistant({ children }: { children: ReactNode }) {
   return (
-    <div className="appear grid grid-cols-[28px_minmax(0,1fr)] gap-3">
-      <span className="mt-0.5">
+    <div className="appear sm:grid sm:grid-cols-[28px_minmax(0,1fr)] sm:gap-3">
+      <span className="mt-0.5 hidden sm:block">
         <Logo size={28} />
       </span>
-      <div className="min-w-0 space-y-4 [overflow-wrap:anywhere]">{children}</div>
+      <div className="min-w-0 space-y-3 [overflow-wrap:anywhere] sm:space-y-4">{children}</div>
     </div>
   );
 }
@@ -94,7 +94,7 @@ function Composer({ engine, onSend, busy, autoFocus }: { engine: string; onSend:
   };
   return (
     <form
-      className="composer rounded-3xl p-2.5 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.45)]"
+      className="composer flex items-end gap-2 rounded-3xl p-2 sm:p-2.5 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.45)]"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -112,18 +112,13 @@ function Composer({ engine, onSend, busy, autoFocus }: { engine: string; onSend:
         }}
         rows={1}
         placeholder={`Спросите о двигателе ${engine}…`}
-        className="auto max-h-40 min-h-11 w-full resize-none bg-transparent px-2.5 pt-1.5 outline-none placeholder:text-muted-foreground"
+        className="auto max-h-40 min-h-9 min-w-0 flex-1 resize-none bg-transparent px-2.5 py-2 text-base outline-none placeholder:text-muted-foreground"
         aria-label="Вопрос агенту"
         enterKeyHint="send"
       />
-      <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium text-muted-foreground">
-          <BookOpen size={13} aria-hidden /> Руководства {engine}
-        </span>
-        <Button type="submit" size="icon" className="size-9" disabled={busy || !text.trim()} aria-label="Отправить">
-          <ArrowUp className="size-[18px]" strokeWidth={2.5} />
-        </Button>
-      </div>
+      <Button type="submit" size="icon" className="size-9 shrink-0" disabled={busy || !text.trim()} aria-label="Отправить">
+        <ArrowUp className="size-[18px]" strokeWidth={2.5} />
+      </Button>
     </form>
   );
 }
@@ -137,7 +132,6 @@ function SessionPicker({ detail, sessions, current, onPick }: { detail?: Vehicle
         <button id="session-select" className="glass inline-flex h-9 items-center gap-2 rounded-full pl-3.5 pr-2.5 text-[13.5px] font-medium outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent" aria-label="Выбрать проверку">
           {cur && <span className="size-2 rounded-full" style={{ background: levelVar[cur.level] }} aria-hidden />}
           {current}
-          {cur && <span className="ml-1 text-muted-foreground">{fmt.date(cur.checked_at)}</span>}
           <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
         </button>
       </DropdownMenuTrigger>
@@ -244,10 +238,9 @@ function StartPage({ vehicles }: { vehicles?: VehicleSummary[] }) {
   const open = (v: VehicleSummary) => navigate({ to: "/", search: { v: v.vehicle_id, s: v.latest.session_id } });
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-6rem)] max-w-[760px] flex-col md:min-h-[calc(100dvh-3.5rem)]">
-      <div className="flex flex-1 flex-col justify-center gap-6 py-10">
+      <div className="flex flex-1 flex-col justify-center gap-4 py-5 sm:gap-6 sm:py-10">
         <div className="text-center">
           <h1 className="text-[32px] leading-10 font-bold tracking-[-0.02em] sm:text-[38px] sm:leading-[46px]">Какую машину проверяем?</h1>
-          <p className="mt-2 text-[17px] text-muted-foreground">Агент получит результат акустической проверки и разберёт его по руководству на двигатель.</p>
         </div>
         <form
           className="composer flex items-center gap-3 rounded-full px-5"
@@ -346,10 +339,10 @@ export function SessionPage() {
   const pick = (sid: string) => navigate({ to: "/", search: { v: vehicle.vehicle_id, s: sid } });
 
   const top = (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
       <div className="flex min-w-0 items-center gap-2.5">
         <span className="text-[17px] font-bold">{vehicle.vehicle_id}</span>
-        <Meta className="ml-1 text-[13.5px] text-muted-foreground">
+        <Meta className="ml-1 hidden text-[13.5px] text-muted-foreground sm:inline-flex">
           <span>{vehicle.model}</span>
           <span>{engine}</span>
         </Meta>
@@ -375,16 +368,9 @@ export function SessionPage() {
     return (
       <div className="mx-auto flex min-h-[calc(100dvh-6rem)] max-w-[760px] flex-col md:min-h-[calc(100dvh-3.5rem)]">
         {top}
-        <div className="flex flex-1 flex-col justify-center gap-6 py-10">
+        <div className="flex flex-1 flex-col justify-center gap-4 py-5 sm:gap-6 sm:py-10">
           <div className="text-center">
-            <h1 className="text-[32px] leading-10 font-bold tracking-[-0.02em] sm:text-[38px] sm:leading-[46px]">Проверка {sessionId}</h1>
-            <p className="mt-1 text-[17px] text-muted-foreground">
-              <Meta className="justify-center gap-x-4">
-                {session && <span>{fmt.date(session.checked_at)}</span>}
-                <span>{vehicle.model}</span>
-                <span>{engine}</span>
-              </Meta>
-            </p>
+            <h1 className="text-[32px] leading-10 font-bold tracking-[-0.02em] sm:text-[38px] sm:leading-[46px]">Диагностика</h1>
           </div>
           <Composer engine={engine} busy={!!ss.busy} onSend={ss.ask} />
           <div className="flex flex-wrap justify-center gap-2">
@@ -397,7 +383,7 @@ export function SessionPage() {
               </Button>
             ))}
           </div>
-          <div className="pt-10">
+          <div className="pt-3 sm:pt-10">
             <RecentChecks detail={detailQ.data} current={sessionId} onPick={pick} />
           </div>
         </div>
@@ -408,13 +394,13 @@ export function SessionPage() {
   const turns = ss.order.map((key) => {
     if (key === "diag") {
       return (
-        <div key={key} className="space-y-6">
+        <div key={key} className="space-y-3 sm:space-y-6">
           <UserBubble>
-            Получить результат диагностики<span className="ml-3 text-muted-foreground">{sessionId}</span>
+            Получить результат диагностики
           </UserBubble>
           <Assistant>
             {v ? (
-              <div className="glass rounded-2xl p-5 sm:p-6">
+              <div className="glass rounded-2xl p-3 sm:p-6">
                 <Conclusion v={v} checkedAt={session?.checked_at} superseded={superseded} />
               </div>
             ) : ss.busy === "diagnose" ? (
@@ -475,11 +461,11 @@ export function SessionPage() {
     }
     if (key === "ticket" || key === "ticket-chat") {
       return (
-        <div key={key} className="space-y-6">
+        <div key={key} className="space-y-3 sm:space-y-6">
           {key === "ticket" && <UserBubble>Подготовь заявку на дефектовку</UserBubble>}
           <Assistant>
             {ss.draft ? (
-              <div className="glass rounded-2xl p-5 sm:p-6">
+              <div className="glass rounded-2xl p-3 sm:p-6">
                 <TicketDraft
                   key={ss.draft.draft_id}
                   d={ss.draft}
@@ -506,7 +492,7 @@ export function SessionPage() {
     const x = ss.qa.find((q) => `qa:${q.id}` === key);
     if (!x) return null;
     return (
-      <div key={key} className="space-y-6">
+      <div key={key} className="space-y-3 sm:space-y-6">
         <UserBubble>{x.q}</UserBubble>
         <Assistant>
           {x.a ? (
@@ -525,10 +511,10 @@ export function SessionPage() {
   });
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-4.5rem)] max-w-[760px] flex-col md:min-h-[calc(100dvh-2rem)]">
+    <div className="mx-auto flex min-h-[calc(100dvh-3.75rem)] max-w-[760px] flex-col md:min-h-[calc(100dvh-2rem)]">
       {top}
-      <div className="flex-1 space-y-10 pb-8 pt-8">{turns}</div>
-      <div className="sticky bottom-0 z-10 -mx-4 px-4 pb-4 pt-10">
+      <div className="flex-1 space-y-6 py-4 sm:space-y-10 sm:py-8">{turns}</div>
+      <div className="sticky bottom-0 z-10 -mx-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:mx-0 sm:pt-6">
         <div className="dock-blur pointer-events-none absolute inset-x-0 bottom-0 top-0 -z-10 xl:-inset-x-[20%]" aria-hidden />
         {!atBottom && (
           <div className="pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2">
@@ -538,7 +524,7 @@ export function SessionPage() {
           </div>
         )}
         {!ss.busy && (
-          <div className="mb-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+          <div className="mb-1 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:px-0">
             {SUGGESTIONS[status ?? "none"].filter((q) => !ss.qa.some((x) => x.q === q)).map((q) => (
               <button key={q} type="button" className="glass-strong shrink-0 rounded-full px-3.5 py-1.5 text-[13px] text-muted-foreground hover:text-foreground" onClick={() => ss.ask(q)}>
                 {q}
@@ -546,8 +532,9 @@ export function SessionPage() {
             ))}
           </div>
         )}
-        <Composer engine={engine} busy={!!ss.busy} onSend={ss.ask} />
-        <p className="mt-2 text-center text-[12px] text-muted-foreground">Агент отвечает только по руководствам на {engine}. Сверяйте нормативы по ссылкам на страницы.</p>
+        <div className="px-3 sm:px-0">
+          <Composer engine={engine} busy={!!ss.busy} onSend={ss.ask} />
+        </div>
       </div>
     </div>
   );

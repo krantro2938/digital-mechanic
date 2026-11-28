@@ -185,6 +185,7 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
+          data-side={side}
           className="w-(--sidebar-width) bg-sidebar backdrop-blur-2xl p-0 text-sidebar-foreground [&>button]:hidden"
           style={
             {
@@ -194,8 +195,8 @@ function Sidebar({
           side={side}
         >
           <SheetHeader className="sr-only">
-            <SheetTitle>Sidebar</SheetTitle>
-            <SheetDescription>Displays the mobile sidebar.</SheetDescription>
+            <SheetTitle>Меню</SheetTitle>
+            <SheetDescription>Разделы цифрового механика</SheetDescription>
           </SheetHeader>
           <div className="flex h-full w-full flex-col">{children}</div>
         </SheetContent>

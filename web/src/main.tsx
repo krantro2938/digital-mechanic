@@ -217,7 +217,7 @@ function Shell() {
           <SidebarTrigger aria-label="Меню" />
           <Logo size={22} />
         </div>
-        <main className={cn("px-4 pt-6 sm:px-6 md:px-12 md:pt-8", chat ? "pb-0" : "pb-6")}>
+        <main className={cn("px-4 pt-6 sm:px-6 md:px-12 md:pt-8", chat ? "pb-0 max-sm:px-3 max-sm:pt-3" : "pb-6")}>
           <Outlet />
         </main>
       </SidebarInset>

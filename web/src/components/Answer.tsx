@@ -60,7 +60,7 @@ export function SourceLink({ source }: { source: Source }) {
     >
       <BookOpen size={12} aria-hidden />
       <span>{source.short}</span>
-      <span className="ml-1 font-medium text-muted-foreground">стр. {source.page}</span>
+      <span className="ml-1 font-medium">стр. {source.page}</span>
     </Link>
   );
 }
