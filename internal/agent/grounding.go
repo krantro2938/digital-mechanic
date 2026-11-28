@@ -396,7 +396,7 @@ func (a *Agent) ground(ctx context.Context, conv *Conversation, v fleet.Vehicle,
 			llm.Message{Role: "assistant", Content: answer},
 			llm.Message{Role: "user", Content: "[Автоматическая проверка] Перепиши ответ полностью: " + strings.Join(issues, "; ") + ". Выдай только итоговый ответ механику, без вступлений и без упоминания этой проверки."})
 		emit(Event{Type: "status", Data: map[string]string{"text": "Сверяю цифры с руководством…"}})
-		if resp, err := a.LLM.Chat(ctx, llm.Request{Messages: fix, MaxTokens: 2400}); err == nil && len(resp.Message.ToolCalls) == 0 && strings.TrimSpace(resp.Message.Content) != "" {
+		if resp, err := a.LLM.Chat(ctx, llm.Request{Messages: fix, MaxTokens: 2400, Tag: "grounding_rewrite"}); err == nil && len(resp.Message.ToolCalls) == 0 && strings.TrimSpace(resp.Message.Content) != "" {
 			retry := stripMeta(strings.TrimSpace(resp.Message.Content))
 			if !usableRewrite(answer, retry) { // e.g. "Ищу в руководстве…" instead of an answer
 				retry = answer

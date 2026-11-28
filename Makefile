@@ -1,4 +1,4 @@
-.PHONY: run build web index embed test eval docker clean-data
+.PHONY: run build web materials index embed test eval docker clean-data
 
 run:            ## start mocks + app (http://localhost:8000)
 	./scripts/dev.sh
@@ -8,6 +8,9 @@ build: web      ## build the single binary bin/server (web app embedded)
 
 web:            ## build the frontend into web/dist
 	cd web && bun install && bun run build
+
+materials:      ## download manuals + mock data from MATERIALS_URL (.env) and build the index
+	./scripts/fetch-materials.sh
 
 index:          ## rebuild index/chunks.jsonl from the PDF manuals
 	uv run --with pymupdf python -I indexer/build_index.py --manuals-dir materials/007_хакатон_ИИ --config config/manuals.json --out index/chunks.jsonl

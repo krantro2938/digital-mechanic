@@ -197,7 +197,7 @@ func (a *Agent) Handle(ctx context.Context, conv *Conversation, in Input, emit E
 	for step := 0; step < maxSteps; step++ {
 		msgs := append([]llm.Message{{Role: "system", Content: a.systemPrompt(conv, v)}}, conv.Messages...)
 		msgs = append(msgs, turn...)
-		req := llm.Request{Messages: msgs, Tools: tools, MaxTokens: 2400, Temperature: 0}
+		req := llm.Request{Messages: msgs, Tools: tools, MaxTokens: 2400, Temperature: 0, Tag: stepTag(v.VehicleID, conv.SessionID, in.Action, step)}
 		if step == 0 && force != "" {
 			req.ForceTool = force
 		}
@@ -344,4 +344,12 @@ func (a *Agent) addSource(conv *Conversation, c rag.Chunk) Source {
 	s := Source{Alias: fmt.Sprintf("S%d", conv.nextAlias), ChunkID: c.ID, DocID: c.DocID, Manual: m.Manual, Short: m.Short, Page: c.Page, Section: c.Section, Text: c.Text}
 	conv.Sources[s.Alias] = s
 	return s
+}
+
+// stepTag labels a model call in the call log: vehicle, check, user action and loop step.
+func stepTag(vehicle, session, action string, step int) string {
+	if action == "" {
+		action = "question"
+	}
+	return fmt.Sprintf("%s %s %s step%d", vehicle, session, action, step)
 }

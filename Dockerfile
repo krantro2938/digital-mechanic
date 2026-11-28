@@ -21,8 +21,7 @@ RUN apk add --no-cache poppler-utils ca-certificates tzdata
 WORKDIR /app
 COPY --from=build /out/server /app/server
 COPY config ./config
-COPY index ./index
-COPY mocks/neurodvs/data ./mocks/neurodvs/data
+# index/ and mocks/neurodvs/data are mounted at run time (fetched by scripts/fetch-materials.sh)
 ENV ADDR=:8000 DATA_DIR=/app/data
 EXPOSE 8000
 CMD ["/app/server"]

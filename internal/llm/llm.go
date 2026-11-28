@@ -11,6 +11,8 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"os"
+	"sync"
 	"time"
 
 	"digitalmechanic/internal/config"
@@ -52,6 +54,14 @@ type Request struct {
 	ForceTool   string
 	MaxTokens   int
 	Temperature float64
+	// Tag names the agent step in the call log (vehicle, check, action, step).
+	Tag string
+}
+
+// Usage is the token count reported by the provider for one call.
+type Usage struct {
+	In  int `json:"prompt_tokens"`
+	Out int `json:"completion_tokens"`
 }
 
 type Response struct {
@@ -59,11 +69,44 @@ type Response struct {
 	Provider string
 	Model    string
 	Elapsed  time.Duration
+	Usage    Usage
 }
 
 type Client struct {
 	providers []config.Provider
 	http      *http.Client
+
+	logMu  sync.Mutex
+	logOut *os.File
+}
+
+// LogTo appends one JSON line per model call to path: step tag, model, tokens, latency, tools chosen.
+// The log is the basis for cost estimates and for reviewing how the agent reached an answer.
+func (c *Client) LogTo(path string) error {
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	c.logOut = f
+	return nil
+}
+
+func (c *Client) logCall(req Request, resp Response) {
+	if c.logOut == nil {
+		return
+	}
+	var tools []string
+	for _, t := range resp.Message.ToolCalls {
+		tools = append(tools, t.Function.Name)
+	}
+	line, _ := json.Marshal(map[string]any{
+		"time": time.Now().Format(time.RFC3339), "tag": req.Tag, "provider": resp.Provider, "model": resp.Model,
+		"tokens_in": resp.Usage.In, "tokens_out": resp.Usage.Out, "ms": resp.Elapsed.Milliseconds(),
+		"tools": tools, "answer_chars": len([]rune(resp.Message.Content)),
+	})
+	c.logMu.Lock()
+	defer c.logMu.Unlock()
+	c.logOut.Write(append(line, '\n'))
 }
 
 func New(providers []config.Provider) *Client {
@@ -90,6 +133,7 @@ func (c *Client) Chat(ctx context.Context, req Request) (Response, error) {
 		for attempt := 0; attempt < 2; attempt++ {
 			resp, retry, err := c.call(ctx, p, req)
 			if err == nil {
+				c.logCall(req, resp)
 				return resp, nil
 			}
 			errs = append(errs, fmt.Errorf("%s: %w", p.Name, err))
@@ -147,6 +191,7 @@ func (c *Client) call(ctx context.Context, p config.Provider, req Request) (Resp
 				ToolCalls []ToolCall `json:"tool_calls"`
 			} `json:"message"`
 		} `json:"choices"`
+		Usage Usage `json:"usage"`
 	}
 	if err := json.Unmarshal(data, &out); err != nil {
 		return Response{}, true, fmt.Errorf("decode: %w", err)
@@ -164,7 +209,7 @@ func (c *Client) call(ctx context.Context, p config.Provider, req Request) (Resp
 			msg.ToolCalls[i].Type = "function"
 		}
 	}
-	return Response{Message: msg, Provider: p.Name, Model: p.Model, Elapsed: time.Since(start)}, false, nil
+	return Response{Message: msg, Provider: p.Name, Model: p.Model, Elapsed: time.Since(start), Usage: out.Usage}, false, nil
 }
 
 func truncate(s string, n int) string {

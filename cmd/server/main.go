@@ -42,6 +42,9 @@ func main() {
 		log.Fatal(err)
 	}
 	lc := llm.New(cfg.Providers)
+	if err := lc.LogTo(cfg.DataDir + "/llm-calls.jsonl"); err != nil {
+		log.Printf("llm call log disabled: %v", err)
+	}
 	if !lc.Configured() {
 		log.Printf("WARNING: no LLM provider configured — set LLM_BASE_URL, LLM_API_KEY, LLM_MODEL")
 	}

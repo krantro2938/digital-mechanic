@@ -7,6 +7,10 @@ materials/*.zip
 materials/007_хакатон_ИИ/
 materials/mock/
 materials/pages/
+# task materials are fetched at deploy (scripts/fetch-materials.sh), never committed
+/index/chunks.jsonl
+/index/embeddings.bin
+mocks/neurodvs/data/
 # build / deps
 web/node_modules/
 mocks/neurodvs/.venv/
