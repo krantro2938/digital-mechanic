@@ -74,6 +74,8 @@ func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 		"dense_search": s.agent.Index.HasDense(),
 		// Where the services are, as configured in .env (MOCK_ML_URL, MOCK_TOIR_URL).
 		"endpoints": map[string]string{"ml": s.cfg.MockMLURL, "toir": s.cfg.MockToirURL},
+		// "cited": only pages the agent has cited can be viewed (public stand).
+		"manual_access": s.cfg.ManualAccess,
 	})
 }
 
@@ -175,7 +177,7 @@ func (s *Server) tickets(w http.ResponseWriter, r *http.Request) {
 // searchDoc is full-text search inside one manual (the manual viewer's search box).
 func (s *Server) searchDoc(w http.ResponseWriter, r *http.Request) {
 	doc := r.PathValue("doc")
-	if _, ok := s.agent.Index.Manuals[doc]; !ok {
+	if _, ok := s.agent.Index.Manuals[doc]; !ok || s.citedOnly() {
 		http.NotFound(w, r)
 		return
 	}
@@ -189,7 +191,7 @@ func (s *Server) searchDoc(w http.ResponseWriter, r *http.Request) {
 // chunk returns one indexed manual fragment (for the source page view).
 func (s *Server) chunk(w http.ResponseWriter, r *http.Request) {
 	c, ok := s.agent.Index.Chunk(r.PathValue("id"))
-	if !ok {
+	if !ok || (s.citedOnly() && !s.agent.Cited.Has(c.DocID, c.Page)) {
 		writeJSON(w, 404, map[string]string{"error": "not found"})
 		return
 	}
@@ -254,7 +256,7 @@ func (s *Server) page(w http.ResponseWriter, r *http.Request) {
 	doc := r.PathValue("doc")
 	m, ok := s.agent.Index.Manuals[doc]
 	n, err := strconv.Atoi(strings.TrimSuffix(r.PathValue("page"), ".png"))
-	if !ok || err != nil || n < 1 || n > m.Pages {
+	if !ok || err != nil || n < 1 || n > m.Pages || (s.citedOnly() && !s.agent.Cited.Has(doc, n)) {
 		http.NotFound(w, r)
 		return
 	}
@@ -314,7 +316,7 @@ func (s *Server) pageLock(key string) *sync.Mutex {
 
 func (s *Server) pdf(w http.ResponseWriter, r *http.Request) {
 	m, ok := s.agent.Index.Manuals[r.PathValue("doc")]
-	if !ok {
+	if !ok || s.citedOnly() {
 		http.NotFound(w, r)
 		return
 	}
@@ -350,3 +352,6 @@ func logRequests(next http.Handler) http.Handler {
 		}
 	})
 }
+
+// citedOnly reports whether the manuals are limited to cited pages (MANUAL_ACCESS=cited).
+func (s *Server) citedOnly() bool { return s.cfg.ManualAccess == "cited" }

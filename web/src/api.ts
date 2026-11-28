@@ -194,7 +194,7 @@ export const api = {
   vehicles: () => getJSON<VehicleSummary[]>("/api/vehicles"),
   vehicle: (id: string) => getJSON<VehicleDetail>(`/api/vehicles/${encodeURIComponent(id)}`),
   fleet: () => getJSON<FleetResponse>("/api/fleet"),
-  health: () => getJSON<{ services: Record<string, boolean>; llm: string[]; index_chunks: number; dense_search: boolean; endpoints?: Record<string, string> }>("/api/health"),
+  health: () => getJSON<{ services: Record<string, boolean>; llm: string[]; index_chunks: number; dense_search: boolean; endpoints?: Record<string, string>; manual_access?: string }>("/api/health"),
 };
 
 export interface ChatBody {

@@ -49,6 +49,9 @@ func main() {
 		log.Printf("WARNING: no LLM provider configured — set LLM_BASE_URL, LLM_API_KEY, LLM_MODEL")
 	}
 	ag := agent.New(lc, clients.New(cfg.MockMLURL, cfg.MockToirURL, cfg.HTTPTimeout), fl, idx, kn, st)
+	if cfg.ManualAccess == "cited" {
+		ag.Cited = agent.OpenCitedPages(cfg.DataDir + "/cited-pages.txt")
+	}
 	srv := server.New(cfg, ag, web.FS())
 	log.Printf("Цифровой механик: http://localhost%s  (vehicles %d, chunks %d, dense %v, llm %v, ML %s, ТОиР %s)",
 		cfg.Addr, len(fl.List()), idx.Size(), idx.HasDense(), lc.Providers(), cfg.MockMLURL, cfg.MockToirURL)

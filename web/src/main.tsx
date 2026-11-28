@@ -24,7 +24,7 @@ import {
 } from "./components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./components/ui/tooltip";
 import { FleetPage } from "./routes/Fleet";
-import { LibraryPage, ManualPage } from "./routes/Library";
+import { LibraryPage, ManualPage, useCitedOnly } from "./routes/Library";
 import { SessionPage } from "./routes/Session";
 import { TicketPage, TicketsPage } from "./routes/Tickets";
 import { VehiclePage, VehiclesPage } from "./routes/Vehicles";
@@ -112,12 +112,13 @@ function AppSidebar() {
   const { setOpenMobile } = useSidebar();
   const [light, setLight] = useTheme();
   const close = () => setOpenMobile(false);
+  const citedOnly = useCitedOnly();
   const items = [
     { to: "/vehicles", label: "Машины", icon: Truck, active: path.startsWith("/vehicles") },
     { to: "/fleet", label: "Парк", icon: LayoutGrid, active: path === "/fleet" },
     { to: "/tickets", label: "Заявки", icon: ClipboardList, active: path.startsWith("/tickets") },
     { to: "/library", label: "Руководства", icon: BookOpen, active: path.startsWith("/library") },
-  ] as const;
+  ].filter((it) => !(citedOnly && it.to === "/library"));
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="gap-4 px-3 pt-5 pb-2 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-2">

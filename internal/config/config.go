@@ -34,6 +34,10 @@ type Config struct {
 	IndexPath      string
 	EmbeddingsPath string
 	DataDir        string
+
+	// ManualAccess is "full" (browse, search and download the manuals) or "cited"
+	// (public stand: only pages the agent has cited, no whole-PDF download).
+	ManualAccess string
 }
 
 // LoadDotEnv reads KEY=VALUE lines from path into the process environment
@@ -93,6 +97,7 @@ func Load() Config {
 		IndexPath:      or(get("INDEX_PATH"), "index/chunks.jsonl"),
 		EmbeddingsPath: or(get("EMBEDDINGS_PATH"), "index/embeddings.bin"),
 		DataDir:        or(get("DATA_DIR"), "data"),
+		ManualAccess:   or(get("MANUAL_ACCESS"), "full"),
 	}
 	primary := Provider{
 		Name:    "primary",

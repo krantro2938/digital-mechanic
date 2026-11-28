@@ -84,6 +84,8 @@ type Agent struct {
 	Index     *rag.Index
 	Knowledge *domain.Knowledge
 	Store     *store.Store
+	// Cited is the set of manual pages shown as sources (nil when every page may be viewed).
+	Cited *CitedPages
 
 	mu       sync.Mutex
 	convs    map[string]*Conversation
@@ -343,6 +345,7 @@ func (a *Agent) addSource(conv *Conversation, c rag.Chunk) Source {
 	m := a.Index.Manuals[c.DocID]
 	s := Source{Alias: fmt.Sprintf("S%d", conv.nextAlias), ChunkID: c.ID, DocID: c.DocID, Manual: m.Manual, Short: m.Short, Page: c.Page, Section: c.Section, Text: c.Text}
 	conv.Sources[s.Alias] = s
+	a.Cited.Add(c.DocID, c.Page)
 	return s
 }
 

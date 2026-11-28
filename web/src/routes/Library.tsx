@@ -7,11 +7,37 @@ import { Hint, PageHeader } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+/** On a public stand (MANUAL_ACCESS=cited) only pages the agent has cited can be opened. */
+export function useCitedOnly() {
+  const q = useQuery({ queryKey: ["health"], queryFn: api.health, refetchInterval: 30_000 });
+  return q.data?.manual_access === "cited";
+}
+
 const pageImg = (doc: string, n: number, thumb = false) => `/api/pages/${doc}/${n}${thumb ? "?size=thumb" : ""}`;
 
 export function LibraryPage() {
   const q = useQuery({ queryKey: ["manuals"], queryFn: api.manuals });
   const list = Object.values(q.data ?? {});
+  const citedOnly = useCitedOnly();
+  if (citedOnly) {
+    return (
+      <div className="mx-auto max-w-[1100px]">
+        <PageHeader title="Руководства" meta={q.data ? `${list.length} документов` : undefined} />
+        <p className="mb-5 max-w-[68ch] text-[14.5px] text-muted-foreground">
+          Руководства — документы производителей двигателей. На этом стенде открываются только страницы, на которые ссылается агент в ответе.
+        </p>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
+          {list.map((m) => (
+            <div key={m.doc_id} className="glass rounded-3xl p-4">
+              <div className="font-bold">{m.short}</div>
+              <div className="mt-0.5 line-clamp-2 text-[13px] text-muted-foreground">{m.engines.join(", ")}</div>
+              <div className="mt-2 text-[12.5px] text-muted-foreground">{m.pages} стр.</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="mx-auto max-w-[1100px]">
       <PageHeader
@@ -100,6 +126,7 @@ export function ManualPage() {
   const thumbs = useRef<HTMLDivElement>(null);
   const programmatic = useRef(false);
   const canBack = window.history.length > 1;
+  const citedOnly = useCitedOnly();
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(query.trim()), 250);
@@ -154,7 +181,7 @@ export function ManualPage() {
     return () => clearTimeout(t);
   }, [current, total]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const pages = useMemo(() => Array.from({ length: total }, (_, i) => i + 1), [total]);
+  const pages = useMemo(() => (citedOnly ? [start] : Array.from({ length: total }, (_, i) => i + 1)), [total, citedOnly, start]);
   const fragment = c.data && c.data.doc_id === doc ? c.data : null;
 
   const side = (
@@ -240,6 +267,7 @@ export function ManualPage() {
           <div className="text-[17px] font-bold">{m?.short ?? doc}</div>
           <div className="hidden truncate text-[12.5px] text-muted-foreground sm:block sm:max-w-[420px]">{m?.title}</div>
         </div>
+        {!citedOnly && (
         <div className="glass flex h-10 items-center gap-1 rounded-full px-1">
           <Button variant="ghost" size="icon" className="size-8" onClick={() => jump(current - 1)} disabled={current <= 1} aria-label="Предыдущая страница">
             <ChevronLeft />
@@ -265,6 +293,8 @@ export function ManualPage() {
             <ChevronRight />
           </Button>
         </div>
+        )}
+        {!citedOnly && (
         <label className="glass relative flex h-10 w-full items-center rounded-full sm:w-64">
           <Search size={15} className="pointer-events-none absolute left-3.5 text-muted-foreground" aria-hidden />
           <input
@@ -275,15 +305,19 @@ export function ManualPage() {
             aria-label="Поиск по руководству"
           />
         </label>
+        )}
+        {!citedOnly && (
         <Button asChild variant="outline" className="glass h-10">
           <a href={`/manuals/${doc}#page=${current}`} target="_blank" rel="noreferrer">
             <ExternalLink /> PDF
           </a>
         </Button>
+        )}
+        {citedOnly && <span className="text-[13px] text-muted-foreground">стр. {start} из {total || "…"}</span>}
       </div>
 
-      <div className="grid min-h-0 flex-1 gap-4 md:grid-cols-[132px_minmax(0,1fr)] xl:grid-cols-[132px_minmax(0,1fr)_300px]">
-        <div ref={thumbs} className="glass relative hidden min-h-0 overflow-y-auto rounded-3xl p-2 [scrollbar-width:thin] md:block">
+      <div className={cn("grid min-h-0 flex-1 gap-4", citedOnly ? "xl:grid-cols-[minmax(0,1fr)_300px]" : "md:grid-cols-[132px_minmax(0,1fr)] xl:grid-cols-[132px_minmax(0,1fr)_300px]")}>
+        <div ref={thumbs} className={cn("glass relative hidden min-h-0 overflow-y-auto rounded-3xl p-2 [scrollbar-width:thin]", !citedOnly && "md:block")}>
           {pages.map((n) => (
             <button
               key={n}
@@ -308,7 +342,7 @@ export function ManualPage() {
               <div key={n} data-page={n} className="relative overflow-hidden rounded-3xl bg-white shadow-[0_10px_40px_-16px_rgba(0,0,0,0.5)]">
                 <img src={pageImg(doc, n)} alt={`Страница ${n}`} loading="lazy" className="aspect-[1/1.414] w-full object-contain" />
                 <span className="absolute bottom-3 right-3 rounded-full bg-black/55 px-2.5 py-0.5 text-[12px] font-semibold text-white backdrop-blur">
-                  {n} / {total}
+                  {n} / {total || "…"}
                 </span>
               </div>
             ))}

@@ -1,27 +1,52 @@
+# One command starts the whole stand: the app and the customer's two stubs.
+#   cp .env.example .env && make materials && docker compose up -d --build
+# Optional: route model calls through an SSH host abroad when the LLM API is not reachable
+# from the server (set TUNNEL_SSH, TUNNEL_KEY, HTTPS_PROXY in .env):
+#   docker compose --profile tunnel up -d
+name: digital-mechanic
+
 services:
   mock-ml:
     build: ./mocks
+    image: digital-mechanic-mocks
     command: uvicorn mock_ml.app:app --host 0.0.0.0 --port 8001
     volumes: ["./mocks/neurodvs/data:/app/data:ro"]
     expose: ["8001"]
     restart: unless-stopped
   mock-toir:
-    build: ./mocks
+    image: digital-mechanic-mocks
+    pull_policy: never
     command: uvicorn mock_toir.app:app --host 0.0.0.0 --port 8002
+    volumes: ["./mocks/neurodvs/data:/app/data:ro"]
     expose: ["8002"]
+    depends_on: [mock-ml]
     restart: unless-stopped
   app:
     build: .
+    image: digital-mechanic-app
     env_file: .env
     environment:
       MOCK_ML_URL: http://mock-ml:8001
       MOCK_TOIR_URL: http://mock-toir:8002
       MANUALS_DIR: /app/manuals
+      ADDR: ":8000"
+      DATA_DIR: /app/data
     volumes:
       - ./materials/007_хакатон_ИИ:/app/manuals:ro   # PDFs for page images
       - ./index:/app/index:ro
       - ./mocks/neurodvs/data:/app/mocks/neurodvs/data:ro
       - ./data:/app/data
-    ports: ["8000:8000"]
+    ports: ["${APP_PUBLISH:-8000}:8000"]
     depends_on: [mock-ml, mock-toir]
+    restart: unless-stopped
+  llm-tunnel:
+    image: alpine:3.20
+    profiles: ["tunnel"]
+    environment:
+      TUNNEL_SSH: ${TUNNEL_SSH:-}
+    command: >-
+      sh -c "apk add --no-cache -q openssh-client &&
+      exec ssh -N -D 0.0.0.0:1080 -i /run/tunnel_key -o StrictHostKeyChecking=accept-new
+      -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes $$TUNNEL_SSH"
+    volumes: ["${TUNNEL_KEY:-./tunnel_key}:/run/tunnel_key:ro"]
     restart: unless-stopped
